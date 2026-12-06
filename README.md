@@ -137,6 +137,49 @@ nginx corre en Docker, no en el host — Fail2Ban (que sí corre en el host) nec
 `resources/logs/` bind-montado (`NGINX_VOLUME_LOGS`) para poder leer `access.log`/`error.log`. Ver
 la guía de despliegue del servidor para la configuración completa de Fail2Ban.
 
+### Rotación de los logs
+
+nginx escribe sin parar en `resources/logs/access.log` y `error.log`. Para que no crezcan sin límite (y
+para cumplir el plazo que diga el aviso de privacidad de tus sitios), el host los rota con `logrotate`.
+Un archivo `/etc/logrotate.d/nginx-server-docker` con 30 días:
+
+```
+/home/<usuario>/nginx-server-docker-01/resources/logs/*.log {
+    daily
+    rotate 30
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su <usuario> <usuario>
+}
+```
+
+`copytruncate` vacía el archivo en su lugar: nginx sigue escribiendo en el mismo archivo y Fail2Ban
+sigue leyéndolo, sin recargar nada. Se prueba con `sudo logrotate --debug /etc/logrotate.d/nginx-server-docker`.
+
+## Página de mantenimiento
+
+`resources/maintenance/` se monta en `/etc/resources/maintenance` (solo lectura). Un sitio que quiera una
+página de mantenimiento la pone ahí y, en su plantilla:
+
+```nginx
+error_page 502 503 504 /__mantenimiento.html;
+location = /__mantenimiento.html {
+    root /etc/resources/maintenance;
+    internal;
+    try_files /mi-sitio.html =503;
+}
+if (-f /etc/resources/maintenance/mi-sitio.on) {
+    return 503;
+}
+```
+
+Mientras exista `resources/maintenance/mi-sitio.on` (lo crea y borra el despliegue de ese sitio), el sitio
+responde 503 con su página; nginx revisa el archivo en cada petición, así que no hace falta recargarlo. La
+misma página sale si el contenedor del sitio no responde. El contenido de la carpeta no se versiona.
+
 ## Redespliegue automático (CI/CD)
 
 `.github/workflows/deploy.yml` redespliega este stack solo (`docker compose up -d --build`) en cada

@@ -46,6 +46,9 @@ services:
       # 00-default-catchall.conf.template y docs/example-site.conf.template). Carpeta vacia si el
       # servidor solo usa certificados manuales o DNS-01.
       - ./resources/acme-challenge:${NGINX_VOLUME_ACME_CHALLENGE}:ro
+      # Paginas y banderas de mantenimiento de los sitios (solo lectura): un sitio que lo usa responde 503
+      # con su pagina mientras exista su archivo <sitio>.on (ver README.md, "Pagina de mantenimiento").
+      - ./resources/maintenance:/etc/resources/maintenance:ro
     networks:
       - edge-net
 

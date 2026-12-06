@@ -21,6 +21,10 @@ resources/ssl/ionos.ini
 resources/acme-challenge/*
 !resources/acme-challenge/.gitkeep
 
+# Paginas y banderas de mantenimiento: las pone cada proyecto en el servidor, no viven aqui.
+resources/maintenance/*
+!resources/maintenance/.gitkeep
+
 # access.log/error.log montados desde nginx para Fail2Ban -- no aportan nada versionados y pueden
 # crecer sin limite.
 resources/logs/
